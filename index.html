@@ -361,7 +361,7 @@
     autoChatLines: {
       empty: [
         '🍯 HoneyPot is empty — first tip starts the buzz!',
-        'Drop a tip to wake up DRIP (Vibe 5/20).'
+        'Drop a tip to wake up DRIP (low).'
       ],
       drip: [
         '🍯 DRIP active — next tier is WARM at 100.',
@@ -376,7 +376,7 @@
         'Drain is climbing — stay ahead of it!'
       ],
       overdrive: [
-        '⚡ OVERDRIVE (Vibe 20/20)! Hold the pot!',
+        '⚡ OVERDRIVE (Ultra High)! Hold the pot!',
         'Max vibe is live — don’t let it slip!'
       ],
       frozen: [
@@ -385,9 +385,9 @@
     },
     tiers: [
       { min: 0,   name: 'EMPTY',     drain: 0.0, vibe: 0,  note: 'Start!' },
-      { min: 1,   name: 'DRIP',      drain: 0.2, vibe: 5,  note: '→ 100' },
-      { min: 100, name: 'WARM',      drain: 0.5, vibe: 10, note: '→ 250' },
-      { min: 250, name: 'HOT',       drain: 1.0, vibe: 15, note: '→ 500' },
+      { min: 1,   name: 'DRIP',      drain: 1.0, vibe: 5,  note: '→ 100' },
+      { min: 100, name: 'WARM',      drain: 2.0, vibe: 10, note: '→ 250' },
+      { min: 250, name: 'HOT',       drain: 2.5, vibe: 15, note: '→ 500' },
       { min: 500, name: 'OVERDRIVE', drain: 2.0, vibe: 20, note: 'MAX!' }
     ],
     cbEventsApiUrl: ''
