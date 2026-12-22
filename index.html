@@ -270,12 +270,7 @@
       </div>
     </div>
 
-    <div class="meter-track">
-      <!-- Visual ticks for 100 / 250 / 500 out of 750 -->
-      <div class="tick" style="left: 13.3%;" title="Warm (100)"></div>
-      <div class="tick" style="left: 33.3%;" title="Hot (250)"></div>
-      <div class="tick" style="left: 66.6%;" title="Overdrive (500)"></div>
-
+    <div id="meterTrack" class="meter-track">
       <div id="meterFill" class="meter-fill"></div>
       <div id="meterLabel" class="meter-label">0 / 750 TKNS</div>
     </div>
@@ -308,6 +303,8 @@
     bonusTrigger: 100,     // Single tip amount that triggers Honey Freeze
     bonusDuration: 60,     // Seconds the drain stays frozen
     warningBuffer: 15,     // Show warning when within X tokens of dropping a tier
+    pollRetryMs: 3000,     // Retry delay after network errors
+    seenEventLimit: 500,   // Max event IDs cached for deduplication
     tiers: [
       { min: 0,   name: 'EMPTY',     drain: 0.0, vibe: 0,  note: 'Drop a tip to start the buzz!' },
       { min: 1,   name: 'DRIP',      drain: 0.2, vibe: 5,  note: 'Next: WARM at 100' },
@@ -315,16 +312,43 @@
       { min: 250, name: 'HOT',       drain: 1.0, vibe: 15, note: 'Next: OVERDRIVE at 500' },
       { min: 500, name: 'OVERDRIVE', drain: 2.0, vibe: 20, note: 'MAX VIBE! Hold it!' }
     ],
-    // Optional: Paste your Chaturbate Events API URL here to connect live tips!
-    // Example: 'https://eventsapi.chaturbate.com/events/YOUR_USER/YOUR_TOKEN/'
+    // Fallback Events API URL if ?api= is not present in the query string
     cbEventsApiUrl: ''
   };
 
+  const urlParams = new URLSearchParams(window.location.search);
+
+  const safeLeftParam = Number(urlParams.get('safeLeft'));
+  if (Number.isFinite(safeLeftParam) && safeLeftParam >= 0) {
+    CONFIG.safeLeftPx = safeLeftParam;
+  }
+
+  const capParam = Number(urlParams.get('cap'));
+  if (Number.isFinite(capParam) && capParam > 0) {
+    CONFIG.potCap = capParam;
+  }
+
   document.documentElement.style.setProperty('--safe-left', CONFIG.safeLeftPx + 'px');
 
-  // Hide test buttons automatically inside OBS
-  if (window.obsstudio) {
+  // Hide test buttons automatically inside OBS or when ?obs=1 / ?hideTest=1
+  const hideTest = Boolean(window.obsstudio) || urlParams.get('obs') === '1' || urlParams.get('hideTest') === '1';
+  if (hideTest) {
     document.getElementById('testPanel').style.display = 'none';
+  }
+
+  function renderTicks() {
+    const track = document.getElementById('meterTrack');
+    track.querySelectorAll('.tick').forEach((el) => el.remove());
+
+    for (const tier of CONFIG.tiers) {
+      if (tier.min <= 0 || tier.min >= CONFIG.potCap) continue;
+      const pct = (tier.min / CONFIG.potCap) * 100;
+      const tick = document.createElement('div');
+      tick.className = 'tick';
+      tick.style.left = pct.toFixed(2) + '%';
+      tick.title = `${tier.name} (${tier.min})`;
+      track.appendChild(tick);
+    }
   }
 
   let pot = 0;
@@ -332,6 +356,8 @@
   let freezeSeconds = 0;
   let lastWarningMs = 0;
   let toastTimeout = null;
+  let pollStopped = false;
+  const seenEvents = new Set();
 
   function getTierIndex(amount) {
     let idx = 0;
@@ -377,18 +403,21 @@
   }
 
   function addTip(amount, username = 'Someone') {
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) return;
+
     const oldTier = currentTierIndex;
-    pot = Math.min(CONFIG.potCap, pot + amount);
+    pot = Math.min(CONFIG.potCap, pot + numericAmount);
     currentTierIndex = getTierIndex(pot);
 
-    if (amount >= CONFIG.bonusTrigger) {
+    if (numericAmount >= CONFIG.bonusTrigger) {
       freezeSeconds += CONFIG.bonusDuration;
-      showToast(`❄️ BONUS FREEZE! ${username} tipped ${amount} tkns — Drain paused ${freezeSeconds}s!`, 'bonus');
+      showToast(`❄️ BONUS FREEZE! ${username} tipped ${numericAmount} tkns — Drain paused ${freezeSeconds}s!`, 'bonus');
     } else if (currentTierIndex > oldTier) {
       const t = CONFIG.tiers[currentTierIndex];
       showToast(`🔥 LEVEL UP! ${username} pushed us to ${t.name} (Vibe ${t.vibe}/20)!`);
     } else {
-      showToast(`🍯 ${username} added +${amount} tkns!`);
+      showToast(`🍯 ${username} added +${numericAmount} tkns!`);
     }
     render();
   }
@@ -428,27 +457,81 @@
     render();
   }, 1000);
 
-  // Optional Live Chaturbate Events API Listener (Long Polling)
-  async function pollChaturbate(url) {
-    if (!url) return;
-    try {
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.events) {
-        for (const ev of data.events) {
-          if (ev.method === 'tip') {
-            addTip(ev.object.tip.tokens, ev.object.user.username);
-          }
-        }
-      }
-      if (data.nextUrl) pollChaturbate(data.nextUrl);
-    } catch (e) {
-      setTimeout(() => pollChaturbate(url), 5000);
+  function rememberEventId(id) {
+    if (!id) return false;
+    if (seenEvents.has(id)) return true;
+    seenEvents.add(id);
+    if (seenEvents.size > CONFIG.seenEventLimit) {
+      const oldest = seenEvents.values().next().value;
+      seenEvents.delete(oldest);
+    }
+    return false;
+  }
+
+  function handleEvent(ev) {
+    if (!ev || typeof ev !== 'object') return;
+    const method = ev.method || ev.type;
+    if (method !== 'tip') return;
+
+    const eventId = ev.id || ev.eventId || ev?.object?.tip?.id;
+    if (rememberEventId(eventId)) return;
+
+    const tokens = Number(
+      ev?.object?.tip?.tokens ?? ev?.tip?.tokens ?? ev?.tokens ?? 0
+    );
+    const username =
+      ev?.object?.user?.username ||
+      ev?.object?.tip?.from ||
+      ev?.user?.username ||
+      'Someone';
+
+    if (tokens > 0) {
+      addTip(tokens, username);
     }
   }
 
+  // Live Chaturbate Events API Listener (Long Polling)
+  async function pollChaturbate(startUrl) {
+    let nextUrl = (startUrl || '').trim();
+    if (!nextUrl) return;
+
+    console.info('[HoneyPot] Connecting to Events API:', nextUrl);
+
+    while (!pollStopped && nextUrl) {
+      try {
+        const res = await fetch(nextUrl, { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        if (Array.isArray(data.events)) {
+          for (const ev of data.events) {
+            handleEvent(ev);
+          }
+        }
+
+        if (typeof data.nextUrl === 'string' && data.nextUrl.trim()) {
+          nextUrl = data.nextUrl.trim();
+        }
+      } catch (err) {
+        console.error('[HoneyPot] Events API poll error:', err);
+        await new Promise((resolve) => setTimeout(resolve, CONFIG.pollRetryMs));
+      }
+    }
+  }
+
+  window.addEventListener('beforeunload', () => {
+    pollStopped = true;
+  });
+
+  renderTicks();
   render();
-  if (CONFIG.cbEventsApiUrl) pollChaturbate(CONFIG.cbEventsApiUrl);
+
+  const liveApiUrl = (urlParams.get('api') || CONFIG.cbEventsApiUrl || '').trim();
+  if (liveApiUrl) {
+    pollChaturbate(liveApiUrl);
+  }
 </script>
 </body>
 </html>
