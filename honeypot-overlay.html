@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HoneyPot Top-Edge Overlay</title>
+<style>
+  :root {
+    --safe-left: 340px; /* Reserved space for the top-left Lush/Lovense menu */
+    --bar-bg: rgba(18, 12, 6, 0.78);
+    --honey-1: #ffb703;
+    --honey-2: #fb8500;
+    --honey-hot: #ff4d00;
+    --freeze-1: #60efff;
+    --freeze-2: #00a8e8;
+    --text: #fff8e7;
+    --muted: #f3d5a5;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent; /* Invisible in OBS */
+    overflow: hidden;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--text);
+  }
+
+  /* Slim Top-Right HUD — stays clear of the top-left Lush menu */
+  .hud-wrapper {
+    position: fixed;
+    top: 0;
+    left: var(--safe-left);
+    right: 0;
+    padding: 8px 18px 0 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .bar-shell {
+    width: 100%;
+    max-width: 820px;
+    height: 52px;
+    background: var(--bar-bg);
+    backdrop-filter: blur(8px);
+    border: 2px solid rgba(255, 195, 0, 0.55);
+    border-radius: 999px;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .bar-shell.hot {
+    border-color: rgba(255, 90, 0, 0.9);
+    box-shadow: 0 0 22px rgba(255, 94, 0, 0.55);
+  }
+
+  .bar-shell.frozen {
+    border-color: rgba(96, 239, 255, 0.95);
+    box-shadow: 0 0 24px rgba(0, 180, 255, 0.65);
+  }
+
+  /* Left Badge: Title & Tier */
+  .brand-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    padding-left: 6px;
+  }
+
+  .honey-icon {
+    font-size: 24px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+    animation: wobble 2.6s ease-in-out infinite;
+  }
+
+  .tier-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+  }
+
+  .tier-title {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #ffd166;
+  }
+
+  .tier-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* Center Progress Meter */
+  .meter-track {
+    position: relative;
+    flex: 1;
+    height: 28px;
+    background: rgba(0, 0, 0, 0.55);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .meter-fill {
+    position: relative;
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--honey-1), var(--honey-2), #ffd166);
+    background-size: 200% 100%;
+    animation: shimmer 3s linear infinite;
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+    box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+  }
+
+  .bar-shell.hot .meter-fill {
+    background: linear-gradient(90deg, #ff9e00, #ff4d00, #ffd166);
+    background-size: 200% 100%;
+  }
+
+  .bar-shell.frozen .meter-fill {
+    background: linear-gradient(90deg, var(--freeze-2), var(--freeze-1), #caf0f8);
+    background-size: 200% 100%;
+  }
+
+  /* Tier Divider Ticks */
+  .tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: rgba(255, 255, 255, 0.35);
+    z-index: 2;
+  }
+
+  .meter-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    z-index: 3;
+    letter-spacing: 0.4px;
+  }
+
+  /* Right Stats: Vibe & Drain */
+  .stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    padding-right: 6px;
+  }
+
+  .pill {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .pill.vibe { color: #ffafcc; }
+  .pill.drain { color: #ffd166; }
+  .pill.frozen-pill {
+    background: rgba(0, 180, 255, 0.28);
+    border-color: rgba(96, 239, 255, 0.8);
+    color: #e0fbfc;
+  }
+
+  /* Pop-in Toast / Engagement Note directly beneath bar */
+  .toast {
+    margin-top: 6px;
+    padding: 5px 16px;
+    border-radius: 999px;
+    background: rgba(25, 16, 8, 0.88);
+    border: 1.5px solid #ffb703;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff8e7;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .toast.warn {
+    border-color: #ff4d6d;
+    background: rgba(60, 10, 20, 0.9);
+  }
+
+  .toast.bonus {
+    border-color: #60efff;
+    background: rgba(5, 35, 55, 0.92);
+  }
+
+  /* Test Controls (Only shown when opened in a normal browser, hidden in OBS) */
+  .test-panel {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 15, 15, 0.88);
+    border: 1px solid #444;
+    padding: 12px 16px;
+    border-radius: 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    z-index: 99;
+    font-size: 13px;
+  }
+
+  .test-panel button {
+    background: #ffb703;
+    color: #1a1205;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .test-panel button:hover { filter: brightness(1.1); }
+  .test-panel button.freeze-btn { background: #60efff; }
+  .test-panel button.reset-btn { background: #555; color: #fff; }
+
+  @keyframes shimmer {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+  @keyframes wobble {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-7deg) scale(1.06); }
+    75% { transform: rotate(7deg) scale(1.06); }
+  }
+</style>
+</head>
+<body>
+
+<div class="hud-wrapper">
+  <div id="barShell" class="bar-shell">
+    <div class="brand-badge">
+      <span class="honey-icon">🍯</span>
+      <div class="tier-text">
+        <span id="tierName" class="tier-title">EMPTY</span>
+        <span id="tierGoal" class="tier-sub">Tip to start!</span>
+      </div>
+    </div>
+
+    <div class="meter-track">
+      <!-- Visual ticks for 100 / 250 / 500 out of 750 -->
+      <div class="tick" style="left: 13.3%;" title="Warm (100)"></div>
+      <div class="tick" style="left: 33.3%;" title="Hot (250)"></div>
+      <div class="tick" style="left: 66.6%;" title="Overdrive (500)"></div>
+
+      <div id="meterFill" class="meter-fill"></div>
+      <div id="meterLabel" class="meter-label">0 / 750 TKNS</div>
+    </div>
+
+    <div class="stats">
+      <span id="vibePill" class="pill vibe">💓 Vibe 0/20</span>
+      <span id="drainPill" class="pill drain">⏳ 0.0/s</span>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">🍯 Drop a tip to heat up the HoneyPot!</div>
+</div>
+
+<!-- Local test buttons (Automatically hidden in OBS Browser Source) -->
+<div id="testPanel" class="test-panel">
+  <strong>Test Mode:</strong>
+  <button onclick="addTip(15, 'Alex')">+15 tkn</button>
+  <button onclick="addTip(50, 'Sam')">+50 tkn</button>
+  <button class="freeze-btn" onclick="addTip(100, 'VIP_Bee')">+100 (Freeze!)</button>
+  <button class="reset-btn" onclick="resetPot()">Empty</button>
+</div>
+
+<script>
+  // ==========================================================
+  // EASY SETTINGS — Change these numbers to calibrate the game
+  // ==========================================================
+  const CONFIG = {
+    safeLeftPx: 340,       // Clearance on the top-left for the Lush/Lovense menu
+    potCap: 750,           // Max tokens stored
+    bonusTrigger: 100,     // Single tip amount that triggers Honey Freeze
+    bonusDuration: 60,     // Seconds the drain stays frozen
+    warningBuffer: 15,     // Show warning when within X tokens of dropping a tier
+    tiers: [
+      { min: 0,   name: 'EMPTY',     drain: 0.0, vibe: 0,  note: 'Drop a tip to start the buzz!' },
+      { min: 1,   name: 'DRIP',      drain: 0.2, vibe: 5,  note: 'Next: WARM at 100' },
+      { min: 100, name: 'WARM',      drain: 0.5, vibe: 10, note: 'Next: HOT at 250' },
+      { min: 250, name: 'HOT',       drain: 1.0, vibe: 15, note: 'Next: OVERDRIVE at 500' },
+      { min: 500, name: 'OVERDRIVE', drain: 2.0, vibe: 20, note: 'MAX VIBE! Hold it!' }
+    ],
+    // Optional: Paste your Chaturbate Events API URL here to connect live tips!
+    // Example: 'https://eventsapi.chaturbate.com/events/YOUR_USER/YOUR_TOKEN/'
+    cbEventsApiUrl: ''
+  };
+
+  document.documentElement.style.setProperty('--safe-left', CONFIG.safeLeftPx + 'px');
+
+  // Hide test buttons automatically inside OBS
+  if (window.obsstudio) {
+    document.getElementById('testPanel').style.display = 'none';
+  }
+
+  let pot = 0;
+  let currentTierIndex = 0;
+  let freezeSeconds = 0;
+  let lastWarningMs = 0;
+  let toastTimeout = null;
+
+  function getTierIndex(amount) {
+    let idx = 0;
+    for (let i = 0; i < CONFIG.tiers.length; i++) {
+      if (amount >= CONFIG.tiers[i].min) idx = i;
+    }
+    return idx;
+  }
+
+  function showToast(msg, type = '') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast show ' + type;
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      el.classList.remove('show');
+    }, 4200);
+  }
+
+  function render() {
+    const tier = CONFIG.tiers[currentTierIndex];
+    const pct = Math.max(0, Math.min(100, (pot / CONFIG.potCap) * 100));
+
+    document.getElementById('meterFill').style.width = pct + '%';
+    document.getElementById('meterLabel').textContent = `${Math.floor(pot)} / ${CONFIG.potCap} TKNS`;
+    document.getElementById('tierName').textContent = tier.name;
+    document.getElementById('tierGoal').textContent = tier.note;
+    document.getElementById('vibePill').textContent = `💓 Vibe ${tier.vibe}/20`;
+
+    const shell = document.getElementById('barShell');
+    const drainPill = document.getElementById('drainPill');
+
+    shell.classList.toggle('frozen', freezeSeconds > 0);
+    shell.classList.toggle('hot', currentTierIndex >= 3 && freezeSeconds === 0);
+
+    if (freezeSeconds > 0) {
+      drainPill.textContent = `❄️ FROZEN ${freezeSeconds}s`;
+      drainPill.className = 'pill frozen-pill';
+    } else {
+      drainPill.textContent = `⏳ -${tier.drain.toFixed(1)}/s`;
+      drainPill.className = 'pill drain';
+    }
+  }
+
+  function addTip(amount, username = 'Someone') {
+    const oldTier = currentTierIndex;
+    pot = Math.min(CONFIG.potCap, pot + amount);
+    currentTierIndex = getTierIndex(pot);
+
+    if (amount >= CONFIG.bonusTrigger) {
+      freezeSeconds += CONFIG.bonusDuration;
+      showToast(`❄️ BONUS FREEZE! ${username} tipped ${amount} tkns — Drain paused ${freezeSeconds}s!`, 'bonus');
+    } else if (currentTierIndex > oldTier) {
+      const t = CONFIG.tiers[currentTierIndex];
+      showToast(`🔥 LEVEL UP! ${username} pushed us to ${t.name} (Vibe ${t.vibe}/20)!`);
+    } else {
+      showToast(`🍯 ${username} added +${amount} tkns!`);
+    }
+    render();
+  }
+
+  function resetPot() {
+    pot = 0;
+    freezeSeconds = 0;
+    currentTierIndex = 0;
+    showToast('HoneyPot reset!');
+    render();
+  }
+
+  // Main 1-second loop
+  setInterval(() => {
+    const tier = CONFIG.tiers[currentTierIndex];
+    const now = Date.now();
+
+    if (freezeSeconds > 0) {
+      freezeSeconds--;
+    } else if (pot > 0) {
+      pot = Math.max(0, pot - tier.drain);
+    }
+
+    const newIdx = getTierIndex(pot);
+    if (newIdx < currentTierIndex) {
+      currentTierIndex = newIdx;
+      const newTier = CONFIG.tiers[newIdx];
+      showToast(`⬇️ Dropped to ${newTier.name}! Tip now to bring the buzz back!`, 'warn');
+    } else if (currentTierIndex > 0 && freezeSeconds === 0) {
+      const dist = pot - tier.min;
+      if (dist > 0 && dist <= CONFIG.warningBuffer && (now - lastWarningMs > 25000)) {
+        lastWarningMs = now;
+        showToast(`⚠️ Only ${Math.ceil(dist)} tkns above ${tier.name} floor! Keep dripping!`, 'warn');
+      }
+    }
+
+    render();
+  }, 1000);
+
+  // Optional Live Chaturbate Events API Listener (Long Polling)
+  async function pollChaturbate(url) {
+    if (!url) return;
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.events) {
+        for (const ev of data.events) {
+          if (ev.method === 'tip') {
+            addTip(ev.object.tip.tokens, ev.object.user.username);
+          }
+        }
+      }
+      if (data.nextUrl) pollChaturbate(data.nextUrl);
+    } catch (e) {
+      setTimeout(() => pollChaturbate(url), 5000);
+    }
+  }
+
+  render();
+  if (CONFIG.cbEventsApiUrl) pollChaturbate(CONFIG.cbEventsApiUrl);
+</script>
+</body>
+</html>
