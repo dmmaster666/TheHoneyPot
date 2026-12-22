@@ -7,7 +7,7 @@ CB App honeypot
 
 It comes in two parts that work together (or separately):
 1. **Chaturbate Developer Portal App** — Runs natively inside Chaturbate to manage the pot, dynamic drain, chat alerts, and the 3-row room panel.
-2. **OBS Top-Edge Overlay (`index.html` / `honeypot-overlay.html`)** — An animated, glossy honey bar that floats along the **top-right edge** of your stream (designed with a built-in left safe zone so it doesn't cover the top-left Lush/Lovense menu).
+2. **OBS Top-Edge Overlay (`index.html`)** — An animated, glossy honey bar that floats along the **top-right edge** of your stream (designed with a built-in left safe zone so it doesn't cover the top-left Lush/Lovense menu).
 
 ---
 
