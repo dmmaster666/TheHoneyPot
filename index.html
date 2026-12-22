@@ -6,10 +6,10 @@
 <title>HoneyPot Vertical Overlay</title>
 <style>
   :root {
-    --bar-width: 92px;
-    --bar-height: 540px;
+    --bar-width: 96px;
+    --bar-height: 560px;
     --edge-margin: 16px;
-    --bar-bg: rgba(18, 12, 6, 0.82);
+    --bar-bg: rgba(18, 12, 6, 0.84);
     --honey-1: #ffb703;
     --honey-2: #fb8500;
     --honey-hot: #ff4d00;
@@ -24,7 +24,7 @@
   html, body {
     width: 100%;
     height: 100%;
-    background: transparent; /* Invisible in OBS */
+    background: transparent;
     overflow: hidden;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: var(--text);
@@ -39,7 +39,6 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
     pointer-events: none;
     z-index: 10;
   }
@@ -54,29 +53,28 @@
     height: var(--bar-height);
     background: var(--bar-bg);
     backdrop-filter: blur(8px);
-    border: 2px solid rgba(255, 195, 0, 0.58);
+    border: 2px solid rgba(255, 195, 0, 0.6);
     border-radius: 999px;
     padding: 12px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+    gap: 9px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52);
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
   }
 
   .bar-shell.hot {
-    border-color: rgba(255, 90, 0, 0.92);
-    box-shadow: 0 0 24px rgba(255, 94, 0, 0.58);
+    border-color: rgba(255, 90, 0, 0.94);
+    box-shadow: 0 0 24px rgba(255, 94, 0, 0.6);
   }
 
   .bar-shell.frozen {
-    border-color: rgba(96, 239, 255, 0.95);
-    box-shadow: 0 0 26px rgba(0, 180, 255, 0.68);
+    border-color: rgba(96, 239, 255, 0.96);
+    box-shadow: 0 0 26px rgba(0, 180, 255, 0.7);
   }
 
-  /* Top Badge: Icon & Tier */
   .brand-badge {
     display: flex;
     flex-direction: column;
@@ -107,16 +105,15 @@
     color: var(--muted);
     font-weight: 700;
     line-height: 1.15;
-    max-width: 100%;
   }
 
-  /* Center Vertical Progress Meter (fills bottom-to-top) */
+  /* Center Vertical Meter (bottom-to-top) */
   .meter-track {
     position: relative;
     flex: 1;
     width: 34px;
-    min-height: 180px;
-    background: rgba(0, 0, 0, 0.58);
+    min-height: 190px;
+    background: rgba(0, 0, 0, 0.6);
     border-radius: 999px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.16);
@@ -146,28 +143,24 @@
     background-size: 100% 200%;
   }
 
-  /* Horizontal Tier Divider Ticks across Vertical Meter */
   .tick {
     position: absolute;
     left: 0;
     right: 0;
     height: 2px;
-    background: rgba(255, 255, 255, 0.42);
+    background: rgba(255, 255, 255, 0.44);
     z-index: 2;
   }
 
   .meter-label {
-    position: relative;
     width: 100%;
     text-align: center;
     font-size: 11px;
     font-weight: 900;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
-    letter-spacing: 0.2px;
     line-height: 1.15;
   }
 
-  /* Bottom Stats: Vibe & Drain */
   .stats {
     display: flex;
     flex-direction: column;
@@ -196,7 +189,7 @@
     color: #e0fbfc;
   }
 
-  /* Toast positioned cleanly beside the vertical bar */
+  /* Toast beside the vertical bar */
   .toast {
     position: fixed;
     top: 50%;
@@ -212,11 +205,12 @@
     color: #fff8e7;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
     opacity: 0;
+    pointer-events: none;
     transition: opacity 0.25s ease, transform 0.25s ease;
     z-index: 15;
   }
 
-  .hud-wrapper.side-left + .toast {
+  .hud-wrapper.side-left ~ .toast {
     right: auto;
     left: calc(var(--edge-margin) + var(--bar-width) + 12px);
     transform: translateY(-50%) translateX(-10px);
@@ -237,7 +231,45 @@
     background: rgba(5, 35, 55, 0.95);
   }
 
-  /* Test Controls (Only shown when opened in a normal browser, hidden in OBS) */
+  /* Optional Auto-Chat Ticker (enable with ?chat=1) */
+  .chat-feed {
+    position: fixed;
+    bottom: 16px;
+    right: calc(var(--edge-margin) + var(--bar-width) + 12px);
+    width: 260px;
+    max-height: 170px;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 5px;
+    pointer-events: none;
+    z-index: 12;
+  }
+
+  .hud-wrapper.side-left ~ .chat-feed {
+    right: auto;
+    left: calc(var(--edge-margin) + var(--bar-width) + 12px);
+  }
+
+  .chat-feed.active {
+    display: flex;
+  }
+
+  .chat-line {
+    background: rgba(18, 12, 6, 0.86);
+    border-left: 3px solid #ffb703;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11px;
+    line-height: 1.25;
+    color: #fff8e7;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+  }
+
+  .chat-line.bonus { border-left-color: #60efff; }
+  .chat-line.warn { border-left-color: #ff4d6d; }
+
+  /* Test Controls (hidden in OBS or when ?obs=1 / ?hideTest=1) */
   .test-panel {
     position: fixed;
     bottom: 14px;
@@ -285,7 +317,7 @@
     <div class="brand-badge">
       <span class="honey-icon">🍯</span>
       <div id="tierName" class="tier-title">EMPTY</div>
-      <div id="tierGoal" class="tier-sub">Tip to start!</div>
+      <div id="tierGoal" class="tier-sub">Start!</div>
     </div>
 
     <div id="meterTrack" class="meter-track">
@@ -302,8 +334,8 @@
 </div>
 
 <div id="toast" class="toast">🍯 Drop a tip to heat up the HoneyPot!</div>
+<div id="chatFeed" class="chat-feed"></div>
 
-<!-- Local test buttons (Automatically hidden in OBS Browser Source) -->
 <div id="testPanel" class="test-panel">
   <strong>Test Mode:</strong>
   <button onclick="addTip(15, 'Alex')">+15 tkn</button>
@@ -314,16 +346,43 @@
 
 <script>
   const CONFIG = {
-    barWidthPx: 92,
-    barHeightPx: 540,
+    barWidthPx: 96,
+    barHeightPx: 560,
     edgeMarginPx: 16,
-    side: 'right',         // 'right' or 'left'
-    potCap: 750,           // Max tokens stored
-    bonusTrigger: 100,     // Single tip amount that triggers Honey Freeze
-    bonusDuration: 60,     // Seconds the drain stays frozen
-    warningBuffer: 15,     // Show warning when within X tokens of dropping a tier
-    pollRetryMs: 3000,     // Retry delay after network errors
-    seenEventLimit: 500,   // Max event IDs cached for deduplication
+    side: 'right',          // 'right' or 'left'
+    potCap: 750,
+    bonusTrigger: 100,
+    bonusDuration: 60,
+    warningBuffer: 15,
+    pollRetryMs: 3000,
+    seenEventLimit: 500,
+    autoChatEnabled: false, // Enable via ?chat=1 or set true
+    autoChatIntervalSec: 35,
+    autoChatLines: {
+      empty: [
+        '🍯 HoneyPot is empty — first tip starts the buzz!',
+        'Drop a tip to wake up DRIP (Vibe 5/20).'
+      ],
+      drip: [
+        '🍯 DRIP active — next tier is WARM at 100.',
+        'Keep dripping to fight the drain.'
+      ],
+      warm: [
+        '🔥 WARM tier! HOT unlocks at 250.',
+        '100+ token tips lock in a 60s freeze!'
+      ],
+      hot: [
+        '🌶️ HOT tier! OVERDRIVE is at 500.',
+        'Drain is climbing — stay ahead of it!'
+      ],
+      overdrive: [
+        '⚡ OVERDRIVE (Vibe 20/20)! Hold the pot!',
+        'Max vibe is live — don’t let it slip!'
+      ],
+      frozen: [
+        '❄️ BONUS FREEZE active — drain paused!'
+      ]
+    },
     tiers: [
       { min: 0,   name: 'EMPTY',     drain: 0.0, vibe: 0,  note: 'Start!' },
       { min: 1,   name: 'DRIP',      drain: 0.2, vibe: 5,  note: '→ 100' },
@@ -350,6 +409,14 @@
 
   const sideParam = (urlParams.get('side') || '').toLowerCase();
   if (sideParam === 'left' || sideParam === 'right') CONFIG.side = sideParam;
+
+  const chatIntervalParam = Number(urlParams.get('chatInterval'));
+  if (Number.isFinite(chatIntervalParam) && chatIntervalParam >= 5) {
+    CONFIG.autoChatIntervalSec = chatIntervalParam;
+  }
+
+  if (urlParams.get('chat') === '1') CONFIG.autoChatEnabled = true;
+  if (urlParams.get('chat') === '0') CONFIG.autoChatEnabled = false;
 
   document.documentElement.style.setProperty('--bar-width', CONFIG.barWidthPx + 'px');
   document.documentElement.style.setProperty('--bar-height', CONFIG.barHeightPx + 'px');
@@ -380,6 +447,8 @@
   let currentTierIndex = 0;
   let freezeSeconds = 0;
   let lastWarningMs = 0;
+  let lastAutoChatMs = 0;
+  let autoChatCursor = 0;
   let toastTimeout = null;
   let pollStopped = false;
   const seenEvents = new Set();
@@ -392,6 +461,21 @@
     return idx;
   }
 
+  function pushOverlayChat(text, type = '') {
+    if (!CONFIG.autoChatEnabled) return;
+    const feed = document.getElementById('chatFeed');
+    feed.classList.add('active');
+
+    const row = document.createElement('div');
+    row.className = 'chat-line ' + type;
+    row.textContent = text;
+    feed.appendChild(row);
+
+    while (feed.children.length > 4) {
+      feed.removeChild(feed.firstChild);
+    }
+  }
+
   function showToast(msg, type = '') {
     const el = document.getElementById('toast');
     el.textContent = msg;
@@ -400,6 +484,7 @@
     toastTimeout = setTimeout(() => {
       el.classList.remove('show');
     }, 4200);
+    pushOverlayChat(msg, type);
   }
 
   function render() {
@@ -455,6 +540,22 @@
     render();
   }
 
+  function tickAutoChat(now) {
+    if (!CONFIG.autoChatEnabled) return;
+    const intervalMs = CONFIG.autoChatIntervalSec * 1000;
+    if (now - lastAutoChatMs < intervalMs) return;
+
+    lastAutoChatMs = now;
+    const tierKey = CONFIG.tiers[currentTierIndex].name.toLowerCase();
+    const bucket = freezeSeconds > 0
+      ? CONFIG.autoChatLines.frozen
+      : (CONFIG.autoChatLines[tierKey] || CONFIG.autoChatLines.empty);
+
+    const line = bucket[autoChatCursor % bucket.length];
+    autoChatCursor++;
+    pushOverlayChat(line, freezeSeconds > 0 ? 'bonus' : '');
+  }
+
   setInterval(() => {
     const tier = CONFIG.tiers[currentTierIndex];
     const now = Date.now();
@@ -478,6 +579,7 @@
       }
     }
 
+    tickAutoChat(now);
     render();
   }, 1000);
 
@@ -548,6 +650,10 @@
 
   renderTicks();
   render();
+  if (CONFIG.autoChatEnabled) {
+    pushOverlayChat(CONFIG.autoChatLines.empty[0]);
+    lastAutoChatMs = Date.now();
+  }
 
   const liveApiUrl = (urlParams.get('api') || CONFIG.cbEventsApiUrl || '').trim();
   if (liveApiUrl) {
