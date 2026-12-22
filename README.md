@@ -42,4 +42,4 @@ It comes in two parts that work together (or separately):
 2. Under **Sources**, click **`+`** → **Browser**.
 3. Uncheck **Local file** and paste this URL (replacing the placeholder with your personal Chaturbate Events API URL):
    ```text
-   https://YOUR_GITHUB_USERNAME.github.io/honeypot/?api=YOUR_EVENTS_API_URL
+   https://hahaltc-boop.github.io/honeypot/?api=YOUR_EVENTS_API_URL
