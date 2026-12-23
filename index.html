@@ -286,65 +286,67 @@
     box-shadow: 0 0 12px rgba(96, 239, 255, 0.95);
   }
 
-  /* Toast beside the vertical bar */
+  /* Compact, non-intrusive toast tucked at bottom-right beside the bar */
   .toast {
     position: fixed;
-    top: 50%;
+    bottom: var(--bottom-safe);
     right: calc(var(--edge-margin) + 132px);
-    transform: translateY(-50%) translateX(12px);
-    max-width: 340px;
-    padding: 10px 18px;
-    border-radius: 16px;
-    background: rgba(18, 12, 6, 0.94);
-    border: 2px solid #ffb703;
-    font-size: 17px;
+    transform: translateY(8px);
+    max-width: 240px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(14, 10, 5, 0.84);
+    border: 1.5px solid #ffb703;
+    font-size: 13px;
     font-weight: 800;
     color: #fff8e7;
-    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.25s ease, transform 0.25s ease;
+    transition: opacity 0.22s ease, transform 0.22s ease;
     z-index: 15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .hud-wrapper.side-left ~ .toast {
     right: auto;
     left: calc(var(--edge-margin) + 132px);
-    transform: translateY(-50%) translateX(-12px);
   }
 
   .toast.show {
     opacity: 1;
-    transform: translateY(-50%) translateX(0);
+    transform: translateY(0);
   }
 
   .toast.warn {
     border-color: #ff4d6d;
-    background: rgba(64, 10, 22, 0.95);
+    background: rgba(58, 10, 20, 0.88);
   }
 
   .toast.bonus {
     border-color: #60efff;
-    background: rgba(5, 38, 60, 0.96);
+    background: rgba(5, 34, 54, 0.88);
   }
 
   .toast.surge {
     border-color: #ffe066;
-    background: linear-gradient(135deg, rgba(64, 34, 4, 0.97), rgba(8, 44, 68, 0.97));
-    box-shadow: 0 0 24px rgba(255, 214, 10, 0.78), 0 6px 20px rgba(0, 0, 0, 0.6);
+    background: linear-gradient(135deg, rgba(58, 30, 4, 0.92), rgba(8, 40, 62, 0.92));
+    box-shadow: 0 0 16px rgba(255, 214, 10, 0.65), 0 4px 14px rgba(0, 0, 0, 0.5);
   }
 
-  /* Optional Auto-Chat Ticker (enable with ?chat=1) */
+  /* Optional Auto-Chat Ticker (enable with ?chat=1, sits cleanly above toast) */
   .chat-feed {
     position: fixed;
-    bottom: var(--bottom-safe);
+    bottom: calc(var(--bottom-safe) + 42px);
     right: calc(var(--edge-margin) + 132px);
-    width: 340px;
-    max-height: 220px;
+    width: 240px;
+    max-height: 170px;
     display: none;
     flex-direction: column;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 5px;
     pointer-events: none;
     z-index: 12;
   }
@@ -359,15 +361,15 @@
   }
 
   .chat-line {
-    background: rgba(16, 10, 5, 0.88);
-    border-left: 4px solid #ffb703;
-    border-radius: 10px;
-    padding: 7px 12px;
-    font-size: 14px;
+    background: rgba(14, 10, 5, 0.82);
+    border-left: 3px solid #ffb703;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
     font-weight: 700;
     line-height: 1.25;
     color: #fff8e7;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
   }
 
   .chat-line.bonus { border-left-color: #60efff; }
@@ -684,7 +686,7 @@
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => {
       dom.toast.classList.remove('show');
-    }, 4200);
+    }, 3200);
     pushOverlayChat(msg, type);
   }
 
@@ -721,7 +723,7 @@
 
     const badge = document.createElement('div');
     badge.className = 'surge-badge';
-    badge.textContent = `⚡ +${bonusTokens} SURGE!`;
+    badge.textContent = `⚡ +${bonusTokens} BOOST!`;
     dom.surgeLayer.appendChild(badge);
     setTimeout(() => badge.remove(), 1650);
 
@@ -756,9 +758,9 @@
       if (surgeBonus > 0) {
         pot += surgeBonus;
         triggerSurgeGraphics(surgeBonus);
-        showToast(`⚡ SURGE! ${username} +${numericAmount} (+${surgeBonus} FREE tkns, ${freezeSeconds}s ❄️)`, 'surge');
+        showToast(`⚡ SURGE! +${surgeBonus} Pot Boost (${freezeSeconds}s ❄️)`, 'surge');
       } else {
-        showToast(`❄️ FREEZE! ${username} +${numericAmount} (${freezeSeconds}s)`, 'bonus');
+        showToast(`❄️ FREEZE +${numericAmount} (${freezeSeconds}s)`, 'bonus');
       }
       currentTierIndex = getTierIndex(pot);
     } else {
