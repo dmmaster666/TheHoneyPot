@@ -57,7 +57,7 @@ Follow these steps in order so you only have to copy and paste once:
 ---
 
 ### Step 3: Turn On the Chaturbate App
-1. Open your Chaturbate **Broadcaster Dashboard** and launch **The Honey Pot** app.
+1. Open your Chaturbate **Broadcaster Dashboard** and launch **TheHoneyPot** app.
 2. Leave all settings on their defaults — they already match your OBS bar (`1 / 100 / 300 / 700`, `1000` cap, `400` freeze tip / `15s`).
    - *(Optional: Turn on **Auto-Chat Reminders** in the app settings if you want automatic chat prompts every `90` seconds.)*
 
