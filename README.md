@@ -63,7 +63,7 @@ Follow these steps in order so you only have to copy and paste once:
 
 ---
 
-### Step 4 (Optional): Connect Your Lovense Lush or Domi
+### Step 4 (Optional - Highly recommended for the room): Connect Your Lovense Lush or Domi
 Want **The Honey Pot** to automatically control your Lush or Domi so your toy gets stronger as the bar climbs?
 
 1. **Turn off normal Lovense tips** so they don't collide: open **Lovense Stream Master** (or Lovense Extension) → Chaturbate settings → switch **Tip-to-Vibrate OFF**.
