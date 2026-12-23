@@ -3,20 +3,27 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>HoneyPot Vertical Overlay</title>
+<title>The Honey Pot — Right-Edge Overlay</title>
 <style>
   :root {
-    --bar-width: 96px;
-    --bar-height: 560px;
-    --edge-margin: 16px;
-    --bar-bg: rgba(18, 12, 6, 0.84);
+    --bar-width: 56px;
+    --edge-margin: 18px;
+    --top-safe: 112px;
+    --bottom-safe: 102px;
+    --hud-scale: 1;
     --honey-1: #ffb703;
     --honey-2: #fb8500;
     --honey-hot: #ff4d00;
     --freeze-1: #60efff;
     --freeze-2: #00a8e8;
     --text: #fff8e7;
-    --muted: #f3d5a5;
+    --muted: #ffdca8;
+    --outline:
+      -2px -2px 0 rgba(14, 9, 4, 0.92),
+       2px -2px 0 rgba(14, 9, 4, 0.92),
+      -2px  2px 0 rgba(14, 9, 4, 0.92),
+       2px  2px 0 rgba(14, 9, 4, 0.92),
+       0    3px 10px rgba(0, 0, 0, 0.92);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -30,93 +37,100 @@
     color: var(--text);
   }
 
-  /* Vertical Right-Edge HUD */
+  /* Frameless Right-Edge HUD (sits below Chaturbate logo, above bottom controls) */
   .hud-wrapper {
     position: fixed;
-    top: 50%;
+    top: var(--top-safe);
+    bottom: var(--bottom-safe);
     right: var(--edge-margin);
-    transform: translateY(-50%);
+    width: 126px;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     pointer-events: none;
+    transform: scale(var(--hud-scale));
+    transform-origin: right center;
     z-index: 10;
   }
 
   .hud-wrapper.side-left {
     right: auto;
     left: var(--edge-margin);
+    transform-origin: left center;
   }
 
-  .bar-shell {
-    width: var(--bar-width);
-    height: var(--bar-height);
-    background: var(--bar-bg);
-    backdrop-filter: blur(8px);
-    border: 2px solid rgba(255, 195, 0, 0.6);
-    border-radius: 999px;
-    padding: 12px 10px;
+  /* Top Header: Honey Icon + Bold Level Name */
+  .hud-top {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 9px;
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52);
-    transition: border-color 0.3s ease, box-shadow 0.3s ease;
-  }
-
-  .bar-shell.hot {
-    border-color: rgba(255, 90, 0, 0.94);
-    box-shadow: 0 0 24px rgba(255, 94, 0, 0.6);
-  }
-
-  .bar-shell.frozen {
-    border-color: rgba(96, 239, 255, 0.96);
-    box-shadow: 0 0 26px rgba(0, 180, 255, 0.7);
-  }
-
-  .brand-badge {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
+    gap: 2px;
     text-align: center;
     width: 100%;
   }
 
   .honey-icon {
-    font-size: 24px;
+    font-size: 40px;
     line-height: 1;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.85));
     animation: wobble 2.6s ease-in-out infinite;
   }
 
+  .hud-wrapper.overflowing .honey-icon {
+    animation: overflowBuzz 0.26s linear infinite;
+    filter: drop-shadow(0 0 14px rgba(255, 215, 0, 0.98));
+  }
+
   .tier-title {
-    font-size: 11px;
+    font-size: 19px;
     font-weight: 900;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     text-transform: uppercase;
     color: #ffd166;
-    line-height: 1.1;
+    text-shadow: var(--outline);
+    line-height: 1.05;
+    white-space: nowrap;
   }
 
-  .tier-sub {
-    font-size: 9px;
-    color: var(--muted);
-    font-weight: 700;
-    line-height: 1.15;
-  }
+  .hud-wrapper.hot .tier-title { color: #ff8c42; }
+  .hud-wrapper.frozen .tier-title { color: #90f1ff; }
+  .hud-wrapper.overflowing .tier-title { color: #ffe066; }
 
-  /* Center Vertical Meter (bottom-to-top) */
+  /* Frameless Wide Vertical Meter (bottom-to-top) */
   .meter-track {
     position: relative;
     flex: 1;
-    width: 34px;
-    min-height: 190px;
-    background: rgba(0, 0, 0, 0.6);
+    width: var(--bar-width);
+    min-height: 180px;
+    background: rgba(12, 8, 4, 0.72);
+    backdrop-filter: blur(6px);
     border-radius: 999px;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 3px solid rgba(255, 195, 0, 0.78);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), inset 0 0 14px rgba(0, 0, 0, 0.7);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .hud-wrapper.hot .meter-track {
+    border-color: rgba(255, 94, 0, 0.96);
+    box-shadow: 0 0 26px rgba(255, 94, 0, 0.72), inset 0 0 12px rgba(0, 0, 0, 0.6);
+  }
+
+  .hud-wrapper.frozen .meter-track {
+    border-color: rgba(96, 239, 255, 0.98);
+    box-shadow: 0 0 28px rgba(0, 180, 255, 0.8), inset 0 0 12px rgba(0, 0, 0, 0.55);
+  }
+
+  .hud-wrapper.overflowing .meter-track {
+    border-color: #ffe066;
+    box-shadow: 0 0 34px rgba(255, 200, 0, 0.95), 0 0 16px rgba(255, 77, 0, 0.85);
+  }
+
+  .meter-track.surge-burst {
+    animation: trackSurge 0.75s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .meter-fill {
@@ -126,20 +140,20 @@
     bottom: 0;
     height: 0%;
     border-radius: 999px;
-    background: linear-gradient(0deg, var(--honey-2), var(--honey-1), #ffd166);
+    background: linear-gradient(0deg, var(--honey-2), var(--honey-1), #ffe066);
     background-size: 100% 200%;
     animation: shimmerV 3s linear infinite;
-    transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
-    box-shadow: inset 0 3px 8px rgba(255, 255, 255, 0.25);
+    transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+    box-shadow: inset 0 4px 12px rgba(255, 255, 255, 0.32);
   }
 
-  .bar-shell.hot .meter-fill {
-    background: linear-gradient(0deg, #ff4d00, #ff9e00, #ffd166);
+  .hud-wrapper.hot .meter-fill {
+    background: linear-gradient(0deg, #ff3b00, #ff8800, #ffd166);
     background-size: 100% 200%;
   }
 
-  .bar-shell.frozen .meter-fill {
-    background: linear-gradient(0deg, var(--freeze-2), var(--freeze-1), #caf0f8);
+  .hud-wrapper.frozen .meter-fill {
+    background: linear-gradient(0deg, var(--freeze-2), var(--freeze-1), #e0fbfc);
     background-size: 100% 200%;
   }
 
@@ -147,63 +161,146 @@
     position: absolute;
     left: 0;
     right: 0;
-    height: 2px;
-    background: rgba(255, 255, 255, 0.44);
+    height: 3px;
+    background: rgba(255, 255, 255, 0.62);
     z-index: 2;
   }
 
-  .meter-label {
-    width: 100%;
-    text-align: center;
+  .tick-num {
+    position: absolute;
+    right: 4px;
+    bottom: 3px;
     font-size: 11px;
     font-weight: 900;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
-    line-height: 1.15;
+    color: rgba(255, 248, 231, 0.92);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98);
+    line-height: 1;
   }
 
-  .stats {
+  /* Bottom Readouts: Big Pot Count + Single Status Pill */
+  .hud-bottom {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 5px;
     width: 100%;
+    text-align: center;
   }
 
-  .pill {
-    width: 100%;
-    text-align: center;
-    background: rgba(255, 255, 255, 0.11);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    padding: 4px 5px;
-    border-radius: 999px;
-    font-size: 10px;
+  .pot-readout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+  }
+
+  .pot-num {
+    font-size: 28px;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: var(--outline);
+    letter-spacing: -0.5px;
+  }
+
+  .hud-wrapper.overflowing .pot-num {
+    color: #ffe066;
+  }
+
+  .pot-cap {
+    font-size: 13px;
     font-weight: 800;
+    color: var(--muted);
+    text-shadow: var(--outline);
+    margin-top: 2px;
+  }
+
+  .pot-cap.overflow-text {
+    color: #ffe066;
+    font-size: 13px;
+    letter-spacing: 0.4px;
+  }
+
+  .status-pill {
+    min-width: 88px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(14, 9, 4, 0.86);
+    border: 2px solid rgba(255, 209, 102, 0.72);
+    font-size: 17px;
+    font-weight: 900;
+    color: #ffd166;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
     white-space: nowrap;
   }
 
-  .pill.vibe { color: #ffafcc; }
-  .pill.drain { color: #ffd166; }
-  .pill.frozen-pill {
-    background: rgba(0, 180, 255, 0.28);
-    border-color: rgba(96, 239, 255, 0.85);
+  .status-pill.frozen-pill {
+    background: rgba(4, 42, 68, 0.92);
+    border-color: rgba(96, 239, 255, 0.96);
     color: #e0fbfc;
+    box-shadow: 0 0 16px rgba(0, 180, 255, 0.7);
+  }
+
+  /* Surge Burst Floating Badge & Spark Particles */
+  .surge-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 25;
+  }
+
+  .surge-badge {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translate(-50%, 0) scale(0.75);
+    white-space: nowrap;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ffe066, #ff9f1c, #60efff);
+    color: #1a1004;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    box-shadow: 0 0 22px rgba(255, 214, 10, 0.95), 0 0 12px rgba(96, 239, 255, 0.85);
+    opacity: 0;
+    animation: surgeFloat 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .surge-spark {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 10%, #ffe066 55%, #ff8800 100%);
+    box-shadow: 0 0 12px rgba(255, 224, 102, 0.95);
+    opacity: 0;
+    animation: sparkBurst 0.85s ease-out forwards;
+  }
+
+  .surge-spark.cyan {
+    background: radial-gradient(circle, #ffffff 10%, #60efff 60%, #00a8e8 100%);
+    box-shadow: 0 0 12px rgba(96, 239, 255, 0.95);
   }
 
   /* Toast beside the vertical bar */
   .toast {
     position: fixed;
     top: 50%;
-    right: calc(var(--edge-margin) + var(--bar-width) + 12px);
-    transform: translateY(-50%) translateX(10px);
-    max-width: 240px;
-    padding: 7px 14px;
-    border-radius: 14px;
-    background: rgba(25, 16, 8, 0.92);
-    border: 1.5px solid #ffb703;
-    font-size: 12px;
-    font-weight: 700;
+    right: calc(var(--edge-margin) + 132px);
+    transform: translateY(-50%) translateX(12px);
+    max-width: 340px;
+    padding: 10px 18px;
+    border-radius: 16px;
+    background: rgba(18, 12, 6, 0.94);
+    border: 2px solid #ffb703;
+    font-size: 17px;
+    font-weight: 800;
     color: #fff8e7;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.65);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s ease, transform 0.25s ease;
@@ -212,8 +309,8 @@
 
   .hud-wrapper.side-left ~ .toast {
     right: auto;
-    left: calc(var(--edge-margin) + var(--bar-width) + 12px);
-    transform: translateY(-50%) translateX(-10px);
+    left: calc(var(--edge-margin) + 132px);
+    transform: translateY(-50%) translateX(-12px);
   }
 
   .toast.show {
@@ -223,32 +320,38 @@
 
   .toast.warn {
     border-color: #ff4d6d;
-    background: rgba(60, 10, 20, 0.94);
+    background: rgba(64, 10, 22, 0.95);
   }
 
   .toast.bonus {
     border-color: #60efff;
-    background: rgba(5, 35, 55, 0.95);
+    background: rgba(5, 38, 60, 0.96);
+  }
+
+  .toast.surge {
+    border-color: #ffe066;
+    background: linear-gradient(135deg, rgba(64, 34, 4, 0.97), rgba(8, 44, 68, 0.97));
+    box-shadow: 0 0 24px rgba(255, 214, 10, 0.78), 0 6px 20px rgba(0, 0, 0, 0.6);
   }
 
   /* Optional Auto-Chat Ticker (enable with ?chat=1) */
   .chat-feed {
     position: fixed;
-    bottom: 16px;
-    right: calc(var(--edge-margin) + var(--bar-width) + 12px);
-    width: 260px;
-    max-height: 170px;
+    bottom: var(--bottom-safe);
+    right: calc(var(--edge-margin) + 132px);
+    width: 340px;
+    max-height: 220px;
     display: none;
     flex-direction: column;
     justify-content: flex-end;
-    gap: 5px;
+    gap: 6px;
     pointer-events: none;
     z-index: 12;
   }
 
   .hud-wrapper.side-left ~ .chat-feed {
     right: auto;
-    left: calc(var(--edge-margin) + var(--bar-width) + 12px);
+    left: calc(var(--edge-margin) + 132px);
   }
 
   .chat-feed.active {
@@ -256,25 +359,27 @@
   }
 
   .chat-line {
-    background: rgba(18, 12, 6, 0.86);
-    border-left: 3px solid #ffb703;
-    border-radius: 8px;
-    padding: 5px 9px;
-    font-size: 11px;
+    background: rgba(16, 10, 5, 0.88);
+    border-left: 4px solid #ffb703;
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 14px;
+    font-weight: 700;
     line-height: 1.25;
     color: #fff8e7;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   }
 
   .chat-line.bonus { border-left-color: #60efff; }
+  .chat-line.surge { border-left-color: #ffe066; }
   .chat-line.warn { border-left-color: #ff4d6d; }
 
-  /* Test Controls (hidden in OBS or when ?obs=1 / ?hideTest=1) */
+  /* Test Controls (hidden automatically in OBS or when ?obs=1 / ?hideTest=1) */
   .test-panel {
     position: fixed;
-    bottom: 14px;
+    bottom: 16px;
     left: 16px;
-    background: rgba(15, 15, 15, 0.9);
+    background: rgba(15, 15, 15, 0.92);
     border: 1px solid #444;
     padding: 10px 14px;
     border-radius: 12px;
@@ -283,14 +388,14 @@
     align-items: center;
     flex-wrap: wrap;
     z-index: 99;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .test-panel button {
     background: #ffb703;
     color: #1a1205;
     border: none;
-    padding: 5px 10px;
+    padding: 6px 11px;
     border-radius: 8px;
     font-weight: 800;
     cursor: pointer;
@@ -305,92 +410,145 @@
   }
   @keyframes wobble {
     0%, 100% { transform: rotate(0deg) scale(1); }
-    25% { transform: rotate(-7deg) scale(1.06); }
-    75% { transform: rotate(7deg) scale(1.06); }
+    25% { transform: rotate(-6deg) scale(1.05); }
+    75% { transform: rotate(6deg) scale(1.05); }
+  }
+  @keyframes overflowBuzz {
+    0%   { transform: translate(0, 0) rotate(0deg) scale(1.16); }
+    20%  { transform: translate(-2px, -1px) rotate(-12deg) scale(1.24); }
+    40%  { transform: translate(2px, 1px) rotate(12deg) scale(1.22); }
+    60%  { transform: translate(-2px, 1px) rotate(-10deg) scale(1.25); }
+    80%  { transform: translate(2px, -1px) rotate(10deg) scale(1.20); }
+    100% { transform: translate(0, 0) rotate(0deg) scale(1.16); }
+  }
+  @keyframes trackSurge {
+    0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 224, 102, 0.95), 0 0 30px rgba(96, 239, 255, 0.9); }
+    35%  { transform: scale(1.06); box-shadow: 0 0 0 18px rgba(255, 224, 102, 0), 0 0 42px rgba(255, 195, 0, 0.98); }
+    100% { transform: scale(1); }
+  }
+  @keyframes surgeFloat {
+    0%   { opacity: 0; transform: translate(-50%, 12px) scale(0.7); }
+    18%  { opacity: 1; transform: translate(-50%, -14px) scale(1.08); }
+    75%  { opacity: 1; transform: translate(-50%, -38px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -56px) scale(0.95); }
+  }
+  @keyframes sparkBurst {
+    0%   { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2); }
   }
 </style>
 </head>
 <body>
 
 <div id="hudWrapper" class="hud-wrapper">
-  <div id="barShell" class="bar-shell">
-    <div class="brand-badge">
-      <span class="honey-icon">🍯</span>
-      <div id="tierName" class="tier-title">EMPTY</div>
-      <div id="tierGoal" class="tier-sub">Start!</div>
-    </div>
+  <div id="surgeLayer" class="surge-layer"></div>
 
-    <div id="meterTrack" class="meter-track">
-      <div id="meterFill" class="meter-fill"></div>
-    </div>
+  <div class="hud-top">
+    <span class="honey-icon">🍯</span>
+    <div id="tierName" class="tier-title">EMPTY</div>
+  </div>
 
-    <div id="meterLabel" class="meter-label">0 / 750</div>
+  <div id="meterTrack" class="meter-track">
+    <div id="meterFill" class="meter-fill"></div>
+  </div>
 
-    <div class="stats">
-      <span id="vibePill" class="pill vibe">💓 0/20</span>
-      <span id="drainPill" class="pill drain">⏳ 0.0/s</span>
+  <div class="hud-bottom">
+    <div class="pot-readout">
+      <div id="potNum" class="pot-num">0</div>
+      <div id="potCap" class="pot-cap">/ 1000</div>
     </div>
+    <div id="statusPill" class="status-pill">-0/s</div>
   </div>
 </div>
 
-<div id="toast" class="toast">🍯 Drop a tip to heat up the HoneyPot!</div>
+<div id="toast" class="toast">🍯 Drop a tip to heat up The Honey Pot!</div>
 <div id="chatFeed" class="chat-feed"></div>
 
 <div id="testPanel" class="test-panel">
   <strong>Test Mode:</strong>
   <button onclick="addTip(15, 'Alex')">+15 tkn</button>
-  <button onclick="addTip(50, 'Sam')">+50 tkn</button>
-  <button class="freeze-btn" onclick="addTip(100, 'VIP_Bee')">+100 (Freeze!)</button>
+  <button onclick="addTip(100, 'Sam')">+100 tkn</button>
+  <button class="freeze-btn" onclick="addTip(400, 'VIP_Bee')">+400 (Freeze / Surge!)</button>
+  <button onclick="addTip(1000, 'Whale')">+1000</button>
   <button class="reset-btn" onclick="resetPot()">Empty</button>
 </div>
 
 <script>
   const CONFIG = {
-    barWidthPx: 96,
-    barHeightPx: 560,
-    edgeMarginPx: 16,
-    side: 'right',          // 'right' or 'left'
-    potCap: 750,
-    bonusTrigger: 100,
-    bonusDuration: 60,
+    barWidthPx: 56,
+    edgeMarginPx: 18,
+    scale: 1,
+    side: 'right',            // 'right' or 'left'
+    potCap: 1000,
+    bonusTrigger: 400,
+    bonusDuration: 15,
+    freezeCapSec: 30,
+    surgeTokensPerSec: 3,
     warningBuffer: 15,
+    warningCooldownMs: 30000,
     pollRetryMs: 3000,
+    pollMaxRetryMs: 30000,
     seenEventLimit: 500,
-    autoChatEnabled: false, // Enable via ?chat=1 or set true
+    autoChatEnabled: false,   // Enable via ?chat=1
     autoChatIntervalSec: 35,
-    autoChatLines: {
-      empty: [
-        '🍯 HoneyPot is empty — first tip starts the buzz!',
-        'Drop a tip to wake up DRIP (low).'
-      ],
-      drip: [
-        '🍯 DRIP active — next tier is WARM at 100.',
-        'Keep dripping to fight the drain.'
-      ],
-      warm: [
-        '🔥 WARM tier! HOT unlocks at 250.',
-        '100+ token tips lock in a 60s freeze!'
-      ],
-      hot: [
-        '🌶️ HOT tier! OVERDRIVE is at 500.',
-        'Drain is climbing — stay ahead of it!'
-      ],
-      overdrive: [
-        '⚡ OVERDRIVE (Ultra High)! Hold the pot!',
-        'Max vibe is live — don’t let it slip!'
-      ],
-      frozen: [
-        '❄️ BONUS FREEZE active — drain paused!'
-      ]
-    },
+    lovenseUrl: '',           // Optional Lovense Game Mode URL via ?lovense=
+    lovenseKeepAliveMs: 20000,
     tiers: [
-      { min: 0,   name: 'EMPTY',     drain: 0.0, vibe: 0,  note: 'Start!' },
-      { min: 1,   name: 'DRIP',      drain: 1.0, vibe: 5,  note: '→ 100' },
-      { min: 100, name: 'WARM',      drain: 2.0, vibe: 10, note: '→ 250' },
-      { min: 250, name: 'HOT',       drain: 2.5, vibe: 15, note: '→ 500' },
-      { min: 500, name: 'OVERDRIVE', drain: 2.0, vibe: 20, note: 'MAX!' }
+      { min: 0,   name: 'EMPTY',     drain: 0, lovensePower: 0 },
+      { min: 1,   name: 'DRIP',      drain: 4, lovensePower: 5 },
+      { min: 100, name: 'WARM',      drain: 5, lovensePower: 10 },
+      { min: 300, name: 'HOT',       drain: 6, lovensePower: 15 },
+      { min: 700, name: 'OVERDRIVE', drain: 6, lovensePower: 20 }
     ],
     cbEventsApiUrl: ''
+  };
+
+  function getAutoChatLines() {
+    const tWarm = CONFIG.tiers[2];
+    const tHot = CONFIG.tiers[3];
+    const tOver = CONFIG.tiers[4];
+    const trigger = CONFIG.bonusTrigger;
+    const duration = CONFIG.bonusDuration;
+
+    return {
+      empty: [
+        '🍯 The Honey Pot is EMPTY — first tip starts the buzz!',
+        'Drop a tip to wake up DRIP.'
+      ],
+      drip: [
+        `🍯 Level: DRIP — next level is WARM at ${tWarm.min}.`,
+        `${trigger}+ tkns adds +${duration}s Freeze (max ${CONFIG.freezeCapSec}s + Surge Bonus)!`
+      ],
+      warm: [
+        `🔥 Level: WARM! HOT unlocks at ${tHot.min}.`,
+        `Drain is -5/s — ${trigger}+ tkns freezes or triggers Surge Bonus!`
+      ],
+      hot: [
+        `🌶️ Level: HOT! OVERDRIVE is at ${tOver.min}.`,
+        `Drain is -6/s — ${trigger}+ tkns pauses the drain!`
+      ],
+      overdrive: [
+        '⚡ Level: OVERDRIVE! Hold the pot!',
+        `Max level (-6/s drain) — ${trigger}+ tkns freezes or fires Surge Bonus!`
+      ],
+      frozen: [
+        `❄️ BONUS FREEZE active — another ${trigger}+ tip triggers Surge Bonus when maxed!`
+      ]
+    };
+  }
+
+  const dom = {
+    hudWrapper: document.getElementById('hudWrapper'),
+    surgeLayer: document.getElementById('surgeLayer'),
+    meterTrack: document.getElementById('meterTrack'),
+    meterFill: document.getElementById('meterFill'),
+    tierName: document.getElementById('tierName'),
+    potNum: document.getElementById('potNum'),
+    potCap: document.getElementById('potCap'),
+    statusPill: document.getElementById('statusPill'),
+    toast: document.getElementById('toast'),
+    chatFeed: document.getElementById('chatFeed'),
+    testPanel: document.getElementById('testPanel')
   };
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -399,13 +557,13 @@
   if (Number.isFinite(capParam) && capParam > 0) CONFIG.potCap = capParam;
 
   const widthParam = Number(urlParams.get('barWidth'));
-  if (Number.isFinite(widthParam) && widthParam >= 64) CONFIG.barWidthPx = widthParam;
-
-  const heightParam = Number(urlParams.get('barHeight'));
-  if (Number.isFinite(heightParam) && heightParam >= 260) CONFIG.barHeightPx = heightParam;
+  if (Number.isFinite(widthParam) && widthParam >= 32) CONFIG.barWidthPx = widthParam;
 
   const marginParam = Number(urlParams.get('margin'));
   if (Number.isFinite(marginParam) && marginParam >= 0) CONFIG.edgeMarginPx = marginParam;
+
+  const scaleParam = Number(urlParams.get('scale'));
+  if (Number.isFinite(scaleParam) && scaleParam >= 0.5 && scaleParam <= 2.5) CONFIG.scale = scaleParam;
 
   const sideParam = (urlParams.get('side') || '').toLowerCase();
   if (sideParam === 'left' || sideParam === 'right') CONFIG.side = sideParam;
@@ -418,32 +576,44 @@
   if (urlParams.get('chat') === '1') CONFIG.autoChatEnabled = true;
   if (urlParams.get('chat') === '0') CONFIG.autoChatEnabled = false;
 
+  const rawLovense = (urlParams.get('lovense') || CONFIG.lovenseUrl || '').trim();
+  if (rawLovense) {
+    const cleaned = rawLovense.replace(/\/+$/, '');
+    CONFIG.lovenseUrl = cleaned.endsWith('/command') ? cleaned : cleaned + '/command';
+  }
+
   document.documentElement.style.setProperty('--bar-width', CONFIG.barWidthPx + 'px');
-  document.documentElement.style.setProperty('--bar-height', CONFIG.barHeightPx + 'px');
   document.documentElement.style.setProperty('--edge-margin', CONFIG.edgeMarginPx + 'px');
-  document.getElementById('hudWrapper').classList.toggle('side-left', CONFIG.side === 'left');
+  document.documentElement.style.setProperty('--hud-scale', String(CONFIG.scale));
+  dom.hudWrapper.classList.toggle('side-left', CONFIG.side === 'left');
 
   const hideTest = Boolean(window.obsstudio) || urlParams.get('obs') === '1' || urlParams.get('hideTest') === '1';
   if (hideTest) {
-    document.getElementById('testPanel').style.display = 'none';
+    dom.testPanel.style.display = 'none';
   }
 
   function renderTicks() {
-    const track = document.getElementById('meterTrack');
-    track.querySelectorAll('.tick').forEach((el) => el.remove());
+    dom.meterTrack.querySelectorAll('.tick').forEach((el) => el.remove());
 
     for (const tier of CONFIG.tiers) {
-      if (tier.min <= 0 || tier.min >= CONFIG.potCap) continue;
+      if (tier.min <= 1 || tier.min >= CONFIG.potCap) continue;
       const pct = (tier.min / CONFIG.potCap) * 100;
       const tick = document.createElement('div');
       tick.className = 'tick';
       tick.style.bottom = pct.toFixed(2) + '%';
       tick.title = `${tier.name} (${tier.min})`;
-      track.appendChild(tick);
+
+      const label = document.createElement('span');
+      label.className = 'tick-num';
+      label.textContent = String(tier.min);
+      tick.appendChild(label);
+
+      dom.meterTrack.appendChild(tick);
     }
   }
 
   let pot = 0;
+  let totalTips = 0;
   let currentTierIndex = 0;
   let freezeSeconds = 0;
   let lastWarningMs = 0;
@@ -451,6 +621,9 @@
   let autoChatCursor = 0;
   let toastTimeout = null;
   let pollStopped = false;
+  let lastLovensePower = -1;
+  let lastLovenseSyncMs = 0;
+  let lovenseWarned = false;
   const seenEvents = new Set();
 
   function getTierIndex(amount) {
@@ -461,28 +634,56 @@
     return idx;
   }
 
+  // Optional Lovense Local Game Mode API sync (Lush, Domi, etc.)
+  function syncLovense(force = false) {
+    if (!CONFIG.lovenseUrl) return;
+    const power = CONFIG.tiers[currentTierIndex].lovensePower;
+    const now = Date.now();
+
+    if (!force && power === lastLovensePower) {
+      if (power === 0 || (now - lastLovenseSyncMs) < CONFIG.lovenseKeepAliveMs) return;
+    }
+
+    lastLovensePower = power;
+    lastLovenseSyncMs = now;
+
+    fetch(CONFIG.lovenseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        command: 'Function',
+        action: `Vibrate:${power}`,
+        timeSec: 0,
+        apiVer: 1
+      })
+    }).catch((err) => {
+      if (!lovenseWarned) {
+        lovenseWarned = true;
+        console.warn('[HoneyPot] Lovense Local API unreachable (check Game Mode):', err.message || err);
+      }
+    });
+  }
+
   function pushOverlayChat(text, type = '') {
     if (!CONFIG.autoChatEnabled) return;
-    const feed = document.getElementById('chatFeed');
-    feed.classList.add('active');
+    dom.chatFeed.classList.add('active');
 
     const row = document.createElement('div');
     row.className = 'chat-line ' + type;
     row.textContent = text;
-    feed.appendChild(row);
+    dom.chatFeed.appendChild(row);
 
-    while (feed.children.length > 4) {
-      feed.removeChild(feed.firstChild);
+    while (dom.chatFeed.children.length > 4) {
+      dom.chatFeed.removeChild(dom.chatFeed.firstChild);
     }
   }
 
   function showToast(msg, type = '') {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.className = 'toast show ' + type;
+    dom.toast.textContent = msg;
+    dom.toast.className = 'toast show ' + type;
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => {
-      el.classList.remove('show');
+      dom.toast.classList.remove('show');
     }, 4200);
     pushOverlayChat(msg, type);
   }
@@ -490,54 +691,96 @@
   function render() {
     const tier = CONFIG.tiers[currentTierIndex];
     const pct = Math.max(0, Math.min(100, (pot / CONFIG.potCap) * 100));
+    const isOverflowing = pot > CONFIG.potCap;
 
-    document.getElementById('meterFill').style.height = pct + '%';
-    document.getElementById('meterLabel').textContent = `${Math.floor(pot)} / ${CONFIG.potCap}`;
-    document.getElementById('tierName').textContent = tier.name;
-    document.getElementById('tierGoal').textContent = tier.note;
-    document.getElementById('vibePill').textContent = `💓 ${tier.vibe}/20`;
+    dom.meterFill.style.height = pct + '%';
+    dom.tierName.textContent = tier.name;
+    dom.potNum.textContent = String(Math.floor(pot));
+    dom.potCap.textContent = isOverflowing ? '🔥 OVERFLOW!' : `/ ${CONFIG.potCap}`;
+    dom.potCap.classList.toggle('overflow-text', isOverflowing);
 
-    const shell = document.getElementById('barShell');
-    const drainPill = document.getElementById('drainPill');
-
-    shell.classList.toggle('frozen', freezeSeconds > 0);
-    shell.classList.toggle('hot', currentTierIndex >= 3 && freezeSeconds === 0);
+    dom.hudWrapper.classList.toggle('frozen', freezeSeconds > 0);
+    dom.hudWrapper.classList.toggle('hot', currentTierIndex >= 3 && freezeSeconds === 0);
+    dom.hudWrapper.classList.toggle('overflowing', isOverflowing);
 
     if (freezeSeconds > 0) {
-      drainPill.textContent = `❄️ ${freezeSeconds}s`;
-      drainPill.className = 'pill frozen-pill';
+      dom.statusPill.textContent = `❄️ ${freezeSeconds}s`;
+      dom.statusPill.className = 'status-pill frozen-pill';
     } else {
-      drainPill.textContent = `⏳ -${tier.drain.toFixed(1)}/s`;
-      drainPill.className = 'pill drain';
+      dom.statusPill.textContent = `-${tier.drain}/s`;
+      dom.statusPill.className = 'status-pill';
     }
+
+    syncLovense();
+  }
+
+  function triggerSurgeGraphics(bonusTokens) {
+    dom.meterTrack.classList.remove('surge-burst');
+    void dom.meterTrack.offsetWidth;
+    dom.meterTrack.classList.add('surge-burst');
+
+    const badge = document.createElement('div');
+    badge.className = 'surge-badge';
+    badge.textContent = `⚡ +${bonusTokens} SURGE!`;
+    dom.surgeLayer.appendChild(badge);
+    setTimeout(() => badge.remove(), 1650);
+
+    const vectors = [
+      [-52, -26], [52, -26], [-62, 6], [62, 6], [-36, -52], [36, -52], [-26, 28], [26, 28]
+    ];
+    vectors.forEach(([dx, dy], idx) => {
+      const spark = document.createElement('div');
+      spark.className = 'surge-spark' + (idx % 2 === 1 ? ' cyan' : '');
+      spark.style.setProperty('--dx', dx + 'px');
+      spark.style.setProperty('--dy', dy + 'px');
+      dom.surgeLayer.appendChild(spark);
+      setTimeout(() => spark.remove(), 900);
+    });
   }
 
   function addTip(amount, username = 'Someone') {
-    const numericAmount = Number(amount);
+    const numericAmount = Math.round(Number(amount));
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) return;
 
     const oldTier = currentTierIndex;
-    pot = Math.min(CONFIG.potCap, pot + numericAmount);
-    currentTierIndex = getTierIndex(pot);
+    totalTips += numericAmount;
+    pot = pot + numericAmount;
 
     if (numericAmount >= CONFIG.bonusTrigger) {
-      freezeSeconds += CONFIG.bonusDuration;
-      showToast(`❄️ FREEZE! ${username} +${numericAmount} (${freezeSeconds}s)`, 'bonus');
-    } else if (currentTierIndex > oldTier) {
-      const t = CONFIG.tiers[currentTierIndex];
-      showToast(`🔥 ${t.name}! ${username} +${numericAmount}`);
+      const space = Math.max(0, CONFIG.freezeCapSec - freezeSeconds);
+      const addedFreeze = Math.min(CONFIG.bonusDuration, space);
+      const spilledSec = CONFIG.bonusDuration - addedFreeze;
+      const surgeBonus = spilledSec * CONFIG.surgeTokensPerSec;
+
+      freezeSeconds += addedFreeze;
+      if (surgeBonus > 0) {
+        pot += surgeBonus;
+        triggerSurgeGraphics(surgeBonus);
+        showToast(`⚡ SURGE! ${username} +${numericAmount} (+${surgeBonus} FREE tkns, ${freezeSeconds}s ❄️)`, 'surge');
+      } else {
+        showToast(`❄️ FREEZE! ${username} +${numericAmount} (${freezeSeconds}s)`, 'bonus');
+      }
+      currentTierIndex = getTierIndex(pot);
     } else {
-      showToast(`🍯 ${username} +${numericAmount}`);
+      currentTierIndex = getTierIndex(pot);
+      if (currentTierIndex > oldTier) {
+        const t = CONFIG.tiers[currentTierIndex];
+        showToast(`🔥 ${t.name}! ${username} +${numericAmount}`);
+      } else {
+        showToast(`🍯 ${username} +${numericAmount}`);
+      }
     }
     render();
   }
 
   function resetPot() {
     pot = 0;
+    totalTips = 0;
     freezeSeconds = 0;
     currentTierIndex = 0;
-    showToast('HoneyPot reset!');
+    showToast('The Honey Pot reset!');
     render();
+    syncLovense(true);
   }
 
   function tickAutoChat(now) {
@@ -546,41 +789,58 @@
     if (now - lastAutoChatMs < intervalMs) return;
 
     lastAutoChatMs = now;
+    const lines = getAutoChatLines();
     const tierKey = CONFIG.tiers[currentTierIndex].name.toLowerCase();
     const bucket = freezeSeconds > 0
-      ? CONFIG.autoChatLines.frozen
-      : (CONFIG.autoChatLines[tierKey] || CONFIG.autoChatLines.empty);
+      ? lines.frozen
+      : (lines[tierKey] || lines.empty);
 
     const line = bucket[autoChatCursor % bucket.length];
     autoChatCursor++;
     pushOverlayChat(line, freezeSeconds > 0 ? 'bonus' : '');
   }
 
-  setInterval(() => {
+  const tickInterval = setInterval(() => {
     const tier = CONFIG.tiers[currentTierIndex];
     const now = Date.now();
+    let changed = false;
 
     if (freezeSeconds > 0) {
       freezeSeconds--;
+      changed = true;
     } else if (pot > 0) {
-      pot = Math.max(0, pot - tier.drain);
+      pot = Math.max(0, Math.round(pot - tier.drain));
+      if (pot < CONFIG.tiers[1].min) {
+        pot = 0;
+      }
+      changed = true;
     }
 
     const newIdx = getTierIndex(pot);
+    if (newIdx === 0 && totalTips > 0) {
+      totalTips = 0;
+      changed = true;
+    }
+
     if (newIdx < currentTierIndex) {
       currentTierIndex = newIdx;
+      changed = true;
       const newTier = CONFIG.tiers[newIdx];
       showToast(`⬇️ Dropped to ${newTier.name}!`, 'warn');
     } else if (currentTierIndex > 0 && freezeSeconds === 0) {
       const dist = pot - tier.min;
-      if (dist > 0 && dist <= CONFIG.warningBuffer && (now - lastWarningMs > 25000)) {
+      if (dist > 0 && dist <= CONFIG.warningBuffer && (now - lastWarningMs >= CONFIG.warningCooldownMs)) {
         lastWarningMs = now;
-        showToast(`⚠️ ${Math.ceil(dist)} above ${tier.name}!`, 'warn');
+        showToast(`⚠️ ${Math.ceil(dist)} above ${tier.name} floor!`, 'warn');
       }
     }
 
     tickAutoChat(now);
-    render();
+    if (changed) {
+      render();
+    } else if (currentTierIndex > 0) {
+      syncLovense();
+    }
   }, 1000);
 
   function rememberEventId(id) {
@@ -620,7 +880,13 @@
     let nextUrl = (startUrl || '').trim();
     if (!nextUrl) return;
 
-    console.info('[HoneyPot] Connecting to Events API:', nextUrl);
+    let retryMs = CONFIG.pollRetryMs;
+    try {
+      const parsed = new URL(nextUrl);
+      console.info('[HoneyPot] Connecting to Events API:', parsed.origin);
+    } catch {
+      console.info('[HoneyPot] Connecting to Events API...');
+    }
 
     while (!pollStopped && nextUrl) {
       try {
@@ -628,30 +894,39 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const data = await res.json();
+        retryMs = CONFIG.pollRetryMs;
+
         if (Array.isArray(data.events)) {
           for (const ev of data.events) {
             handleEvent(ev);
           }
         }
 
-        if (typeof data.nextUrl === 'string' && data.nextUrl.trim()) {
-          nextUrl = data.nextUrl.trim();
+        const candidate = typeof data.nextUrl === 'string' ? data.nextUrl.trim() : '';
+        if (candidate && candidate !== nextUrl) {
+          nextUrl = candidate;
+        } else {
+          await new Promise((resolve) => setTimeout(resolve, CONFIG.pollRetryMs));
         }
       } catch (err) {
         console.error('[HoneyPot] Events API poll error:', err);
-        await new Promise((resolve) => setTimeout(resolve, CONFIG.pollRetryMs));
+        await new Promise((resolve) => setTimeout(resolve, retryMs));
+        retryMs = Math.min(CONFIG.pollMaxRetryMs, retryMs * 2);
       }
     }
   }
 
   window.addEventListener('beforeunload', () => {
     pollStopped = true;
+    clearInterval(tickInterval);
+    currentTierIndex = 0;
+    syncLovense(true);
   });
 
   renderTicks();
   render();
   if (CONFIG.autoChatEnabled) {
-    pushOverlayChat(CONFIG.autoChatLines.empty[0]);
+    pushOverlayChat(getAutoChatLines().empty[0]);
     lastAutoChatMs = Date.now();
   }
 
